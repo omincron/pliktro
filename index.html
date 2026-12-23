@@ -1,0 +1,230 @@
+<!doctype html>
+<meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pliktro · Typewriter</title>
+<style>
+*{box-sizing:border-box}
+body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(180deg,#eae8e6 0%,#d5d3d4 18%,#aaa8af 57%,#99969f 83%,#bbb8bc 100%);color:#403025}
+#sheet{position:fixed;inset:0 0 17%;overflow:clip;cursor:text}
+#lamp{position:absolute;bottom:0;left:-85vh;width:170vh;height:100%;will-change:transform;
+ background:linear-gradient(to top,#fff9db,#ffe5ac 13%,#ffe6bcdc 37%,#fff0d750 72%,transparent 96%);
+ mask-image:conic-gradient(from 270deg at 50% calc(100% + 9px),transparent 9deg,#0002 14deg,#000d 23deg,black 36deg 144deg,#000d 157deg,#0002 166deg,transparent 171deg),
+ linear-gradient(90deg,transparent,#0002 14%,#000b 33%,black 46% 54%,#000b 67%,#0002 86%,transparent);
+ mask-composite:intersect}
+#sheet:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 94%,#45291924)}
+#grain{position:fixed;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.045;z-index:4}
+textarea,#measure{position:absolute;left:50%;width:min(68ch,80vw);margin:0;border:0;padding:0;outline:none;resize:none;overflow:hidden;background:none;color:#33251e;font:clamp(17px,1.76vw,25px)/1.7 "Courier New","Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;letter-spacing:0;text-shadow:0 .4px .6px #57382266;caret-color:#982f16}
+#measure{visibility:hidden;transform:translateX(-50%)}
+textarea::placeholder{color:#765637a8}
+header{position:fixed;top:0;width:100%;display:flex;align-items:center;padding:15px 22px;gap:2px;opacity:.62;transition:opacity .45s}
+header.dim:not(:hover):not(:focus-within){opacity:0}
+header:hover,header:focus-within{opacity:1}
+small{font:12px system-ui;opacity:.75;margin-right:auto}
+button{border:none;background:none;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+button:hover{background:#77491917}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#base,#head{position:fixed;top:83%;left:0;pointer-events:none}
+#head{margin:-32px 0 0 -60px;will-change:transform}
+#pin{position:fixed;top:83%;margin:-10px 0 0 -1px;width:2px;height:12px;background:#a64020;border-radius:1px}
+#formats{position:absolute;top:56px;right:60px;background:#faf7f1;border-radius:8px;box-shadow:0 4px 20px #31241524;padding:5px}
+#formats button{width:160px;justify-content:start;padding:0 12px;border-radius:5px}
+header:has(#formats:not([hidden])){opacity:1}
+</style>
+<div id=sheet><div id=lamp></div><div id=measure></div><textarea id=paper autofocus spellcheck=false aria-label="Manuscript" placeholder="Begin typing…"></textarea></div>
+<canvas id=base></canvas><canvas id=head></canvas><div id=pin></div><div id=grain></div>
+<header><small id=saved></small>
+<button id=sound title="Mute" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id=waves d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button id=download title="Export" aria-label="Export" aria-controls="formats" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+<div id=formats hidden><button id=word>Word (.docx)</button><button id=plain>Plain text (.txt)</button></div>
+<button id=full title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></header>
+<script>
+const $=id=>document.getElementById(id), paper=$('paper'), measure=$('measure'), key='typewriter.manuscript.1'
+try{paper.value=localStorage.getItem(key)??localStorage.getItem('folio.manuscript.1')??'';if(paper.value)$('saved').textContent='Saved locally'}catch{$('saved').textContent='Storage unavailable'}
+paper.setSelectionRange(paper.value.length,paper.value.length)
+const tile=document.createElement('canvas')
+tile.width=tile.height=384
+const noise=tile.getContext('2d'), pixels=noise.createImageData(384,384)
+for(let i=0;i<pixels.data.length;i+=4){
+ const n=Math.random()*255
+ pixels.data.set([n,n,n,255],i)
+}
+noise.putImageData(pixels,0,0)
+$('grain').style.backgroundImage='url('+tile.toDataURL()+')'
+function context(id,w,h){
+ const el=$(id),s=Math.min(devicePixelRatio,2)
+ el.width=w*s;el.height=h*s;el.style.width=w+'px';el.style.height=h+'px'
+ const c=el.getContext('2d');c.scale(s,s);return c
+}
+function metal(c,x,y,w,h,colors,r=0,horizontal=false){
+ const g=c.createLinearGradient(x,y,x+(horizontal?w:0),y+(horizontal?0:h))
+ colors.split(' ').forEach((v,i,a)=>g.addColorStop(i/(a.length-1),'#'+v))
+ c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+}
+function draw(){
+ const w=innerWidth,c=context('base',w,44)
+ metal(c,0,0,w,5,'171210 423933 211b19 110e0d')
+ metal(c,0,5,w,36,'44332750 44332712 44332700')
+ const a=context('head',120,64)
+ a.shadowColor='#43200c40';a.shadowBlur=4;a.shadowOffsetY=2
+ metal(a,34,32,52,10,'e8c691 967650 67492e',3)
+ a.shadowColor='transparent'
+ for(const x of [39,78]){
+ metal(a,x,17,3,18,'694825 f9d79c 94663a',1,true)
+ metal(a,x-2,16,7,3,'fff0bf be8955',1)
+ }
+ metal(a,45,34,30,5,'49382a 291f1a',2)
+ metal(a,56,32,8,7,'ffe2a5 b67c43',1)
+}
+let x,y,tx,ty,frame,previous,travel=230,started,origin,drag=false
+function position(){
+ $('head').style.transform=$('pin').style.transform=$('lamp').style.transform='translateX('+x+'px)'
+ paper.style.transform='translate(-50%,'+y+'px)'
+}
+function animate(t){
+ const dt=Math.max(1,Math.min(50,t-previous));previous=t
+ const u=Math.min(1,Math.max(0,(t-started)/travel))
+ x=origin+(tx-origin)*u*u*(3-2*u)
+ y+=(ty-y)*(1-Math.exp(-dt/57))
+ if(u===1&&Math.abs(ty-y)<.2){y=ty;frame=0}else frame=requestAnimationFrame(animate)
+ position()
+}
+function sync(reset=false){
+ const value=paper.value,index=paper.selectionDirection==='backward'?paper.selectionStart:paper.selectionEnd
+ const mark=document.createElement('span')
+ mark.textContent=value[index]==='\n'?'\u200b\n':value[index]||'\u200b'
+ measure.replaceChildren(value.slice(0,index),mark,value.slice(index+1),'\u200b')
+ const box=mark.getBoundingClientRect(),line=parseFloat(getComputedStyle(paper).lineHeight)
+ paper.style.height=measure.offsetHeight+line+'px';paper.scrollTop=0
+ const next=box.left+parseFloat(getComputedStyle(paper).fontSize)*.3
+ const top=$('sheet').clientHeight-36-box.top-box.height/2
+ const returning=top<ty-5&&next<tx
+ if(reset||x===undefined||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ cancelAnimationFrame(frame);frame=0;x=tx=next;y=ty=top;position()
+ }else if(next!==tx||top!==ty){
+ origin=x;tx=next;ty=top;started=performance.now()
+ travel=returning?Math.min(390,235+Math.abs(tx-x)*.24):68
+ if(!frame){previous=started;frame=requestAnimationFrame(animate)}
+ }
+ return returning
+}
+onresize=()=>{draw();sync(true)}
+onresize()
+document.onselectionchange=()=>{if(!drag&&document.activeElement===paper)sync()}
+paper.onpointerdown=()=>drag=true
+window.addEventListener('pointerup',()=>{drag=false;sync()})
+$('sheet').onclick=()=>paper.focus()
+let audio,muted=false,fade
+function unlock(){
+ if(muted||!window.AudioContext)return
+ audio??=new AudioContext()
+ if(audio.state==='suspended')audio.resume()
+}
+window.addEventListener('keydown',unlock)
+window.addEventListener('pointerdown',unlock)
+function strike(kind){
+ if(!audio||muted)return
+ const rate=audio.sampleRate,ret=kind==='return',space=kind===' ',back=kind.startsWith('delete')
+ const buffer=audio.createBuffer(1,Math.ceil(rate*(ret?.56:.19)),rate),samples=buffer.getChannelData(0)
+ const pitch=.94+.12*Math.random()
+ function tap(delay,amp,hz,decay){
+ let low=0,last=0
+ const offset=Math.floor(delay*rate)
+ for(let i=0;i<decay*rate*7&&i+offset<samples.length;i++){
+ const t=i/rate,phase=t*hz*pitch*Math.PI*2
+ const white=Math.random()*2-1
+ low+=.35*(white-low)
+ const crack=(low-last*.77)*Math.exp(-t/(decay*.38))
+ last=low
+ const ring=Math.sin(phase)+.51*Math.sin(phase*2.39)+.29*Math.sin(phase*5.42)
+ samples[i+offset]+=amp*(crack*1.7+.24*ring*Math.exp(-t/decay))*Math.min(1,t*6400)
+ }
+ }
+ tap(0,.27,411,.009)
+ tap(.009,space?.45:.64,space?113:back?195:245,.019)
+ tap(.038+Math.random()*.013,.23,536,.011)
+ if(ret){
+ const span=travel/1000
+ for(let j=.047;j<span;j+=.016)tap(j,.105,710,.008)
+ tap(span,.52,132,.033);tap(span+.028,.24,356,.019)
+ }
+ const player=audio.createBufferSource()
+ player.buffer=buffer;player.connect(audio.destination);player.start()
+}
+paper.oninput=e=>{
+ const ret=sync()
+ try{localStorage.setItem(key,paper.value);$('saved').textContent='Saved locally'}
+ catch{$('saved').textContent='Unsaved — export text'}
+ const header=document.querySelector('header')
+ header.classList.add('dim');clearTimeout(fade);fade=setTimeout(()=>header.classList.remove('dim'),8000)
+ if(!e.isComposing){
+ strike(ret||e.inputType==='insertLineBreak'?'return':e.data||e.inputType||'key')
+ $('pin').animate([{transform:'translateX('+x+'px) translateY(-9px)'},{transform:'translateX('+x+'px)'}],65)
+ }
+}
+$('sound').onclick=()=>{
+ muted=!muted;$('sound').title=muted?'Enable sound':'Mute'
+ $('waves').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14')
+ unlock();strike('key');paper.focus()
+}
+// Store the three required OOXML parts without compression for offline export.
+function wordDocument(text){
+ const mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+ const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+ const paragraphs=text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  .split('\n').map(line=>'<w:p><w:r><w:t xml:space="preserve">'+
+    line.replaceAll('\t','</w:t><w:tab/><w:t xml:space="preserve">')+'</w:t></w:r></w:p>').join('')
+ const parts={
+  '[Content_Types].xml':xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+   '<Override PartName="/word/document.xml" ContentType="'+mime+'.main+xml"/></Types>',
+  '_rels/.rels':xml+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+  'word/document.xml':xml+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+paragraphs+'</w:body></w:document>'
+ }
+ const encoder=new TextEncoder(),files=[],directory=[]
+ const u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)]
+ let offset=0
+ for(const [path,content] of Object.entries(parts)){
+  const name=encoder.encode(path),bytes=encoder.encode(content)
+  let crc=-1
+  for(const byte of bytes){
+   crc^=byte
+   for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+  }
+  const fields=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(bytes.length),...u32(bytes.length),...u16(name.length),0,0]
+  const header=new Uint8Array([80,75,3,4,...fields,...name])
+  files.push(header,bytes)
+  directory.push(new Uint8Array([80,75,1,2,20,0,...fields,0,0,0,0,0,0,0,0,0,0,...u32(offset),...name]))
+  offset+=header.length+bytes.length
+ }
+ const count=u16(directory.length),size=directory.reduce((n,entry)=>n+entry.length,0)
+ const end=new Uint8Array([80,75,5,6,0,0,0,0,...count,...count,...u32(size),...u32(offset),0,0])
+ return new Blob([...files,...directory,end],{type:mime})
+}
+
+function showFormats(open){
+ $('formats').hidden=!open
+ $('download').setAttribute('aria-expanded',String(open))
+}
+$('download').onclick=()=>showFormats($('formats').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('#download,#formats'))showFormats(false)})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('formats').hidden){showFormats(false);paper.focus()}
+})
+function saveFile(blob,extension){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob)
+ link.download=document.title.split(' · ')[0]+extension
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+ showFormats(false)
+ paper.focus()
+}
+$('plain').onclick=()=>saveFile(new Blob([paper.value],{type:'text/plain;charset=utf-8'}),'.txt')
+$('word').onclick=()=>saveFile(wordDocument(paper.value),'.docx')
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('saved').textContent='Fullscreen unavailable'}
+ paper.focus()
+}
+</script>
