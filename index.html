@@ -5,6 +5,7 @@
 *{box-sizing:border-box}
 body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(180deg,#eae8e6 0%,#d5d3d4 18%,#aaa8af 57%,#99969f 83%,#bbb8bc 100%);color:#403025}
 #sheet{position:fixed;inset:0 0 17%;overflow:clip;cursor:text}
+#sheet:before{content:"";position:absolute;inset:0;background:#191325;opacity:var(--shade,0)}
 #lamp{position:absolute;bottom:0;left:-85vh;width:170vh;height:100%;will-change:transform;
  background:linear-gradient(to top,#fff9db,#ffe5ac 13%,#ffe6bcdc 37%,#fff0d750 72%,transparent 96%);
  mask-image:conic-gradient(from 270deg at 50% calc(100% + 9px),transparent 9deg,#0002 14deg,#000d 23deg,black 36deg 144deg,#000d 157deg,#0002 166deg,transparent 171deg),
@@ -12,11 +13,11 @@ body{height:100vh;margin:0;overflow:hidden;background:linear-gradient(180deg,#ea
  mask-composite:intersect}
 #sheet:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 94%,#45291924)}
 #grain{position:fixed;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.045;z-index:4}
-textarea,#measure{position:absolute;left:50%;width:min(68ch,80vw);margin:0;border:0;padding:0;outline:none;resize:none;overflow:hidden;background:none;color:#33251e;font:clamp(17px,1.76vw,25px)/1.7 "Courier New","Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;letter-spacing:0;text-shadow:0 .4px .6px #57382266;caret-color:#982f16}
+textarea,#marks,#measure{position:absolute;left:50%;width:min(68ch,80vw);margin:0;border:0;padding:0;outline:none;resize:none;overflow:hidden;background:none;color:#33251e;font:calc(clamp(17px,1.76vw,25px) * var(--scale,1))/1.7 "Courier New","Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;letter-spacing:0;text-shadow:0 .4px .6px #57382266;caret-color:#982f16}
 #measure{visibility:hidden;transform:translateX(-50%)}
 textarea::placeholder{color:#765637a8}
 header{position:fixed;top:0;width:100%;display:flex;align-items:center;padding:15px 22px;gap:2px;opacity:.62;transition:opacity .45s}
-header.dim:not(:hover):not(:focus-within){opacity:0}
+header.dim:not(:hover):not(:focus-within):not(:has([aria-expanded=true])){opacity:0}
 header:hover,header:focus-within{opacity:1}
 small{font:12px system-ui;opacity:.75;margin-right:auto}
 button{border:none;background:none;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
@@ -25,17 +26,53 @@ svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 #base,#head{position:fixed;top:83%;left:0;pointer-events:none}
 #head{margin:-32px 0 0 -60px;will-change:transform}
 #pin{position:fixed;top:83%;margin:-10px 0 0 -1px;width:2px;height:12px;background:#a64020;border-radius:1px}
-#formats{position:absolute;top:56px;right:60px;background:#faf7f1;border-radius:8px;box-shadow:0 4px 20px #31241524;padding:5px}
+#settings,#formats{color:#403025;position:absolute;top:56px;right:60px;background:#faf7f1;border-radius:8px;box-shadow:0 4px 20px #31241524;padding:5px}
 #formats button{width:160px;justify-content:start;padding:0 12px;border-radius:5px}
-header:has(#formats:not([hidden])){opacity:1}
+#settings{right:18px;width:min(270px,92vw);max-height:calc(100dvh - 65px);overflow:auto;padding:17px;font:14px system-ui;accent-color:#934921}
+#settings label{display:block;margin-bottom:14px}
+#settings output{float:right;color:#854523}
+#settings input[type=range]{display:block;width:100%;margin:8px 0}
+#settings input[type=checkbox]{margin:0 8px 0 0;vertical-align:middle}
+#settings button{display:inline-block;width:auto;height:32px;padding:0 9px;border-radius:6px}
+#done{float:right;background:#67412a;color:white}
+body.dark header{color:#fff9ef}
+header:has([aria-expanded=true]){opacity:1}
+#marks{pointer-events:none;color:transparent;text-shadow:none}
+#marks span{text-decoration:underline wavy #af4433 1px;text-underline-offset:3px}
+#marks .accent{text-decoration-color:#b37617}
+#language{float:right;color:inherit;background:white}
+#proof{position:fixed;top:66px;right:18px;width:min(315px,93vw);max-height:48vh;overflow:auto;background:#faf7f1;border-radius:9px;box-shadow:0 4px 20px #31241530;padding:14px;font:14px system-ui;overflow-wrap:anywhere}
+#proof button{display:inline-block;width:auto;height:auto;border-radius:5px;padding:7px}
+#proof #closeProof{float:right}
+#choices{margin:9px 0}
+#choices button{background:#eee3d2;margin:2px;font-size:15px}
+#choices button:hover{background:#e2c9a6}
+@media(max-width:500px){header{padding-inline:6px}small{font-size:10px}}
 </style>
-<div id=sheet><div id=lamp></div><div id=measure></div><textarea id=paper autofocus spellcheck=false aria-label="Manuscript" placeholder="Begin typing…"></textarea></div>
+<div id=sheet><div id=lamp></div><div id=measure></div><textarea id=paper autofocus spellcheck=false aria-label="Manuscript" placeholder="Begin typing…"></textarea><div id=marks aria-hidden=true></div></div>
 <canvas id=base></canvas><canvas id=head></canvas><div id=pin></div><div id=grain></div>
 <header><small id=saved></small>
+<button id=options title="Settings" aria-label="Settings" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+<form id=settings hidden aria-label="Writing settings">
+<label for=depth>Page shadow <output id=depthValue></output><input id=depth type=range value=0></label>
+<label for=size>Text size <output id=sizeValue></output><input id=size type=range min=85 max=150 step=5 value=100></label>
+<label>Check spelling <select id=language><option value=both>Both</option><option value=el>Greek</option><option value=en>English</option></select></label>
+<label><input id=spell type=checkbox>Underline mistakes as I type</label>
+<label><input id=restore type=checkbox>Restore Greek accents on space</label>
+<label><input id=reduce type=checkbox>Reduce motion</label>
+<button type=reset>Reset defaults</button><button type=button id=done>Done</button>
+</form>
+<button id=review title="Review manuscript" aria-label="Review manuscript"><svg viewBox="0 0 24 24"><path d="M3 15 8 3l5 12M5 10h6m0 8 3 3 8-10"/></svg></button>
 <button id=sound title="Mute" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id=waves d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id=download title="Export" aria-label="Export" aria-controls="formats" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
 <div id=formats hidden><button id=word>Word (.docx)</button><button id=plain>Plain text (.txt)</button></div>
 <button id=full title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></header>
+<section id=proof hidden aria-label="Spelling review">
+<button id=closeProof aria-label="Close review">✕</button>
+<strong id=issue aria-live=polite></strong>
+<div id=choices></div>
+<div id=actions><button id=skip>Skip</button><button id=learn>Add to dictionary</button></div>
+</section>
 <script>
 const $=id=>document.getElementById(id), paper=$('paper'), measure=$('measure'), key='typewriter.manuscript.1'
 try{paper.value=localStorage.getItem(key)??localStorage.getItem('folio.manuscript.1')??'';if(paper.value)$('saved').textContent='Saved locally'}catch{$('saved').textContent='Storage unavailable'}
@@ -77,7 +114,7 @@ function draw(){
 let x,y,tx,ty,frame,previous,travel=230,started,origin,drag=false
 function position(){
  $('head').style.transform=$('pin').style.transform=$('lamp').style.transform='translateX('+x+'px)'
- paper.style.transform='translate(-50%,'+y+'px)'
+ $('marks').style.transform=paper.style.transform='translate(-50%,'+y+'px)'
 }
 function animate(t){
  const dt=Math.max(1,Math.min(50,t-previous));previous=t
@@ -87,6 +124,7 @@ function animate(t){
  if(u===1&&Math.abs(ty-y)<.2){y=ty;frame=0}else frame=requestAnimationFrame(animate)
  position()
 }
+const reducedMotion=()=> $('reduce').checked||matchMedia('(prefers-reduced-motion: reduce)').matches
 function sync(reset=false){
  const value=paper.value,index=paper.selectionDirection==='backward'?paper.selectionStart:paper.selectionEnd
  const mark=document.createElement('span')
@@ -97,7 +135,7 @@ function sync(reset=false){
  const next=box.left+parseFloat(getComputedStyle(paper).fontSize)*.3
  const top=$('sheet').clientHeight-36-box.top-box.height/2
  const returning=top<ty-5&&next<tx
- if(reset||x===undefined||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(reset||x===undefined||reducedMotion()){
  cancelAnimationFrame(frame);frame=0;x=tx=next;y=ty=top;position()
  }else if(next!==tx||top!==ty){
  origin=x;tx=next;ty=top;started=performance.now()
@@ -157,12 +195,45 @@ paper.oninput=e=>{
  header.classList.add('dim');clearTimeout(fade);fade=setTimeout(()=>header.classList.remove('dim'),8000)
  if(!e.isComposing){
  strike(ret||e.inputType==='insertLineBreak'?'return':e.data||e.inputType||'key')
- $('pin').animate([{transform:'translateX('+x+'px) translateY(-9px)'},{transform:'translateX('+x+'px)'}],65)
+ if(!reducedMotion())$('pin').animate([{transform:'translateX('+x+'px) translateY(-9px)'},{transform:'translateX('+x+'px)'}],65)
  }
 }
-$('sound').onclick=()=>{
- muted=!muted;$('sound').title=muted?'Enable sound':'Mute'
+const preferenceKey='pliktro.settings.1'
+function applySettings(save=true){
+ const depth=+$('depth').value,size=+$('size').value,spell=$('spell').checked,reduce=$('reduce').checked
+ $('depthValue').value=depth+'%'
+ $('sizeValue').value=size+'%'
+ document.body.style.setProperty('--shade',depth*.006)
+ document.body.style.setProperty('--scale',size/100)
+ document.body.classList.toggle('dark',depth>=80)
+ const language=$('language').value,restore=$('restore').checked
+ if(window.refreshProof)refreshProof()
+ sync(true)
+ if(save)try{localStorage.setItem(preferenceKey,JSON.stringify({depth,size,spell,reduce,muted,language,restore}))}
+ catch{$('saved').textContent='Settings unavailable after reload'}
+ $('sound').title=muted?'Enable sound':'Mute'
  $('waves').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14')
+}
+try{
+ const prefs=JSON.parse(localStorage.getItem(preferenceKey)||'{}')
+ for(const id of ['depth','size'])if(Number.isFinite(prefs[id]))$(id).value=prefs[id]
+ for(const id of ['spell','reduce','restore'])$(id).checked=prefs[id]===true
+ if(['el','en'].includes(prefs.language))$('language').value=prefs.language
+ muted=prefs.muted===true
+}catch{}
+applySettings(false)
+$('settings').oninput=()=>applySettings()
+$('settings').onreset=()=>setTimeout(()=>{muted=false;applySettings()})
+function showSettings(open){
+ $('settings').hidden=!open
+ $('options').setAttribute('aria-expanded',String(open))
+ if(open){showFormats(false);$('depth').focus()}
+}
+$('options').onclick=()=>showSettings($('settings').hidden)
+$('done').onclick=()=>{showSettings(false);paper.focus()}
+document.addEventListener('click',e=>{if(!e.target.closest('#options,#settings'))showSettings(false)})
+$('sound').onclick=()=>{
+ muted=!muted;applySettings()
  unlock();strike('key');paper.focus()
 }
 // Store the three required OOXML parts without compression for offline export.
@@ -209,6 +280,7 @@ function showFormats(open){
 $('download').onclick=()=>showFormats($('formats').hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#download,#formats'))showFormats(false)})
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('settings').hidden)$('done').click()
  if(e.key==='Escape'&&!$('formats').hidden){showFormats(false);paper.focus()}
 })
 function saveFile(blob,extension){
@@ -228,3 +300,4 @@ $('full').onclick=async()=>{
  paper.focus()
 }
 </script>
+<script src="proof.js"></script>
