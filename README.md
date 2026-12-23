@@ -28,6 +28,6 @@ Keep `proof.js` and the `dictionaries/` folder beside `index.html`. Use the A✓
 
 Review is manual by default. In Settings, enable live checking to underline missing Greek accents in amber and unknown spellings in red. Click an underlined word to see suggestions. Both languages mode can also suggest Greek readings of unknown English keyboard input such as `kalhmera`.
 
-Optional accent restoration applies when you type a space after an unrecognized Greek word with a single matching accent placement. Undo reverses a correction. The checker uses word lists and cannot decide between valid words like πως and πώς from context.
+Optional accent restoration applies when you type a space or punctuation after an unrecognized Greek word with a single matching accent placement. Undo reverses a correction. The checker uses word lists and cannot decide between valid words like πως and πώς from context.
 
 The local word lists are compressed derivatives of dictionary-el and dictionary-en 4.0.0. See [Greek notices](dictionaries/el-LICENSE), [English notices](dictionaries/en-LICENSE), and [build script](dictionaries/build.mjs). To regenerate, run `npm install --no-save --package-lock=false dictionary-el@4.0.0 dictionary-en@4.0.0 nspell@2` and `node build.mjs` inside dictionaries/. Run `node tests/proof.cjs` from the project directory for offline spelling tests.

@@ -28,6 +28,13 @@ const assert=require('node:assert/strict')
   assert.equal(await paper.inputValue(),'είναι ')
   await p.keyboard.press('Control+z')
   assert.equal(await paper.inputValue(),'ειναι')
+  for(const mark of [',','.','!','?',':',';',';','·','·','…','»']){
+   await paper.fill('ειναι')
+   await p.keyboard.insertText(mark)
+   assert.equal(await paper.inputValue(),'είναι'+mark)
+  }
+  await p.keyboard.press('Control+z')
+  assert.equal(await paper.inputValue(),'ειναι')
   await paper.fill('Πλικτρο')
   await p.click('#review')
   await p.click('#learn')

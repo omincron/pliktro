@@ -197,7 +197,7 @@ document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#proof,#review'))closeProof()
 })
 paper.addEventListener('beforeinput',e=>{
- if(!$('restore').checked||e.isComposing||!e.cancelable||e.inputType!=='insertText'||e.data!==' '||paper.selectionStart!==paper.selectionEnd)return
+ if(!$('restore').checked||e.isComposing||!e.cancelable||e.inputType!=='insertText'||!/^[ \p{P}]$/u.test(e.data)||paper.selectionStart!==paper.selectionEnd)return
  const at=paper.selectionStart
  if(/[\p{L}\p{M}]/u.test(paper.value[at]||''))return
  const raw=paper.value.slice(0,at).match(/[\p{L}\p{M}]+$/u)?.[0]
@@ -206,6 +206,6 @@ paper.addEventListener('beforeinput',e=>{
  if(item?.accent.length!==1)return
  e.preventDefault()
  paper.setSelectionRange(item.start,at)
- document.execCommand('insertText',false,matchCase(raw,item.accent[0])+' ')
+ document.execCommand('insertText',false,matchCase(raw,item.accent[0])+e.data)
 })
 refreshProof()
